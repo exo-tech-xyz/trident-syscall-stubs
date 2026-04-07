@@ -3544,7 +3544,7 @@ dependencies = [
 
 [[package]]
 name = "trident-syscall-stubs-v1"
-version = "0.0.2-rc.1"
+version = "0.0.1"
 dependencies = [
  "serde",
  "solana-program 1.18.26",

@@ -75,6 +75,58 @@ impl program_stubs::SyscallStubs for TridentSyscallStubs {
             var_addr,
         )
     }
+
+    fn sol_get_sysvar(
+        &self,
+        sysvar_id_addr: *const u8,
+        var_addr: *mut u8,
+        offset: u64,
+        length: u64,
+    ) -> u64 {
+        let sysvar_id = unsafe { *(sysvar_id_addr as *const Pubkey) };
+        let sysvar_cache = get_invoke_context().get_sysvar_cache();
+
+        let data: Vec<u8> = if sysvar_id == solana_sdk::sysvar::clock::id() {
+            match sysvar_cache.get_clock() {
+                Ok(v) => bincode::serialize(&*v).unwrap_or_default(),
+                Err(_) => return UNSUPPORTED_SYSVAR,
+            }
+        } else if sysvar_id == solana_sdk::sysvar::rent::id() {
+            match sysvar_cache.get_rent() {
+                Ok(v) => bincode::serialize(&*v).unwrap_or_default(),
+                Err(_) => return UNSUPPORTED_SYSVAR,
+            }
+        } else if sysvar_id == solana_sdk::sysvar::epoch_schedule::id() {
+            match sysvar_cache.get_epoch_schedule() {
+                Ok(v) => bincode::serialize(&*v).unwrap_or_default(),
+                Err(_) => return UNSUPPORTED_SYSVAR,
+            }
+        } else if sysvar_id == solana_sdk::sysvar::epoch_rewards::id() {
+            match sysvar_cache.get_epoch_rewards() {
+                Ok(v) => bincode::serialize(&*v).unwrap_or_default(),
+                Err(_) => return UNSUPPORTED_SYSVAR,
+            }
+        } else if sysvar_id == solana_sdk::sysvar::last_restart_slot::id() {
+            match sysvar_cache.get_last_restart_slot() {
+                Ok(v) => bincode::serialize(&*v).unwrap_or_default(),
+                Err(_) => return UNSUPPORTED_SYSVAR,
+            }
+        } else {
+            return UNSUPPORTED_SYSVAR;
+        };
+
+        let offset = offset as usize;
+        let length = length as usize;
+        if offset.saturating_add(length) > data.len() {
+            return UNSUPPORTED_SYSVAR;
+        }
+
+        unsafe {
+            std::ptr::copy_nonoverlapping(data.as_ptr().add(offset), var_addr, length);
+        }
+        SUCCESS
+    }
+
     fn sol_invoke_signed(
         &self,
         instruction: &Instruction,

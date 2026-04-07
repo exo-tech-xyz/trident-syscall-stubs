@@ -3256,6 +3256,7 @@ dependencies = [
 name = "trident-syscall-stubs-v2"
 version = "0.1.0"
 dependencies = [
+ "bincode",
  "serde",
  "solana-program-runtime",
  "solana-sdk",
